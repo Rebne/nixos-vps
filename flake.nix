@@ -7,8 +7,14 @@
     inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = { nixpkgs, sops-nix, ... }:
+  inputs.disko = {
+    url = "github:nix-community/disko";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+
+  outputs = { nixpkgs, sops-nix, disko, ... }:
   let
+    hetznerHardware = [ disko.nixosModules.disko ./install/hetzner-hardware.nix ];
     mkVps = settings: extraModules: nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
@@ -31,7 +37,8 @@
     };
   in {
     nixosConfigurations = {
-      vps = mkVps (import ./settings.nix) [];
+      vps = mkVps (import ./settings.nix) [ ./vps_configuration.nix ];
+      hetzner = mkVps (import ./settings.nix) hetznerHardware;
       # Copy settings.nix to hosts/vps2.nix for another server:
       # vps2 = mkVps (import ./hosts/vps2.nix) [ { time.timeZone = "Europe/London"; } ];
     };

@@ -1,6 +1,5 @@
 {config, lib, ...}: {
   imports = [
-    ./vps_configuration.nix
     ./modules
     ./services
   ];
@@ -25,6 +24,7 @@
     }
   ];
 
+  services.openssh.enable = true;
   services.openssh.settings = {
     PermitRootLogin = "no";
     AllowUsers = ["admin"];
