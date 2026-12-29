@@ -12,6 +12,43 @@ A starting configuration for a NixOS VPS, with optional Tailscale and Cloudflare
 7. [Local building on macOS](#local-building-on-macos)
 8. [Building on a separate machine](#building-on-a-separate-machine)
 9. [Trusted builds](#trusted-builds)
+10. [Hetzner Cloud installation](#hetzner-cloud-installation)
+
+## Hetzner Cloud installation
+
+Use an **x86_64 Hetzner Cloud** instance with **public IPv4** (IPv6 is disabled),
+Linux rescue with root SSH key access on TCP 22, and local tools from
+[Requirements](#requirements).
+
+Follow [Prepare your configuration](#2-prepare-your-configuration) once upfront:
+set `sshKeys` and `hashedPassword` in `settings.nix`, keep `hostname = "vps"`
+and `access = "public"`, and leave optional services disabled.
+
+**Installation permanently erases the entire `/dev/sda` disk and reboots the server,
+without a confirmation prompt.** Back up anything needed first. Do not use
+installation for updates.
+
+Run locally from the repository, replacing `x.x.x.x` with the server's IPv4:
+
+```sh
+just install root@x.x.x.x
+```
+
+Installation builds on the server; no local Linux builder is needed for this step.
+After reboot, bootstrap secrets and deploy:
+
+```sh
+just bootstrap vps root@x.x.x.x
+git add secrets/vps.json
+just deploy root@x.x.x.x
+```
+
+On macOS without a local Linux builder, use `just deploy root@x.x.x.x hetzner target` instead.
+For later updates, use `just deploy admin@x.x.x.x`; keep your selected builder
+(`just deploy admin@x.x.x.x hetzner target` for server-side builds).
+
+Normal SSH host-key checking remains enabled. Deployment disables new root SSH
+logins; retain Hetzner console access.
 
 ## Setup
 
