@@ -42,14 +42,11 @@
     };
   in {
     nixosConfigurations = {
-      vps = mkVps (import ./settings.nix) [ ./vps_configuration.nix ];
       hetzner = mkVps (import ./settings.nix) hetznerHardware;
       hetzner-install = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
         modules = hetznerHardware ++ [ ./install/hetzner.nix ];
       };
-      # Copy settings.nix to hosts/vps2.nix for another server:
-      # vps2 = mkVps (import ./hosts/vps2.nix) [ { time.timeZone = "Europe/London"; } ];
     };
   };
 }

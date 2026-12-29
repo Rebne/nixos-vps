@@ -4,7 +4,6 @@ A starting configuration for a NixOS VPS, with optional Tailscale and Cloudflare
 
 ## Table of contents
 
-1. [Quick start](#quick-start)
 2. [Setup](#setup)
 3. [Deploying a service](#deploying-a-service)
 4. [Managing secrets](#managing-secrets)
@@ -13,110 +12,6 @@ A starting configuration for a NixOS VPS, with optional Tailscale and Cloudflare
 7. [Local building on macOS](#local-building-on-macos)
 8. [Building on a separate machine](#building-on-a-separate-machine)
 9. [Trusted builds](#trusted-builds)
-
-## Quick start
-
-This assumes a provisioned **x86_64 NixOS VPS matching the Hostinger template**,
-root SSH access, and [Nix, Git, Bash, and an editor](#requirements) on your local
-machine. Replace `x.x.x.x` with the VPS's public IP address. Run these commands
-locally from the repository directory.
-
-### 1. Clone and prepare your tools
-
-```sh
-git clone https://github.com/dreamsofcode-io/nixos-vps.git
-cd nixos-vps
-```
-
-Start a shell containing just, and use it for the remaining commands:
-
-```sh
-nix shell nixpkgs#just
-```
-
-Select an editor installed on your machine:
-
-```sh
-export EDITOR=nano
-```
-
-Check root access and verify the host
-fingerprint against your provider's console:
-
-```sh
-ssh root@x.x.x.x true
-```
-
-### 2. Set your admin credentials
-
-Generate a password hash, then edit the settings:
-
-```sh
-nix run nixpkgs#mkpasswd -- --method=yescrypt
-"$EDITOR" settings.nix
-```
-
-Add your SSH **public** key to `sshKeys` and paste the generated hash into
-`hashedPassword`. Keep `hostname` as `vps`, public access enabled, and both
-optional services disabled for this first deployment. Remember the password:
-it is used for sudo. See [Prepare your configuration](#2-prepare-your-configuration).
-
-### 3. Create the encrypted secrets store
-
-```sh
-just bootstrap vps root@x.x.x.x
-git add secrets/vps.json
-```
-
-Close the editor with the empty JSON object if you have no secrets yet. Back up
-the local age key outside the repository as described in [Bootstrap secrets](#3-bootstrap-secrets).
-
-### 4. Choose a builder and deploy
-
-Keep a root SSH session open in another terminal until you have verified the
-new admin login. The first deployment disables new root SSH logins and creates
-the configured admin account.
-
-For native x86_64 Linux, or a local Nix installation with a configured
-`x86_64-linux` builder:
-
-```sh
-just deploy root@x.x.x.x
-```
-
-For macOS or ARM Linux without a configured Linux builder, use a separate
-x86_64 Linux machine with Nix and SSH access. Replace `zenbox` with that
-machine's SSH address:
-
-```sh
-just deploy root@x.x.x.x vps zenbox
-```
-
-You can instead set up a [local macOS Linux VM](#local-building-on-macos).
-
-### 5. Verify admin access and reboot
-
-```sh
-ssh admin@x.x.x.x 'whoami; hostname'
-```
-
-The command should print `admin` and `vps`. Once that succeeds, reboot:
-
-```sh
-ssh -t admin@x.x.x.x 'sudo reboot'
-```
-
-Once the VPS restarts, reconnect and check it:
-
-```sh
-ssh admin@x.x.x.x 'uname -r; systemctl --failed --no-pager'
-```
-
-Setup is complete when admin SSH works and no failed units are listed.
-Continue with [Deploying a service](#deploying-a-service) for Docker or systemd
-examples, or [Managing secrets](#managing-secrets) for application credentials.
-For later deployments, use `admin` and keep the third builder argument if you
-selected a separate machine.
 
 ## Setup
 
@@ -152,33 +47,7 @@ nix --version
 just --version
 ```
 
-The bootstrap recipe obtains SOPS and the age tools through Nix; you do not
-need to install them separately. Deployment builds through your local Nix
-installation by default. This flake targets `x86_64-linux`: native x86_64 Linux
-can build directly; macOS or ARM Linux needs a suitable Linux VM, emulation,
-or a configured Nix builder. To build on a separate Linux machine instead,
-pass its SSH address as the third deployment argument:
-
-```sh
-just deploy admin@vps vps zenbox
-```
-
 See [Building on a separate machine](#building-on-a-separate-machine).
-
-### 1. Obtain a NixOS instance
-
-You need a VPS running NixOS. For the Hostinger VPS used in the video, visit
-[hostinger.com/dreamsofcode](https://hostinger.com/dreamsofcode) and select NixOS
-as the operating system when provisioning your server.
-
-Use coupon code `DREAMSOFCODE` at checkout for 10% off.
-
-Once the server is ready, note its public IP address and confirm that you can
-connect using the SSH credentials configured during provisioning.
-
-The included `vps_configuration.nix` targets the Hostinger NixOS template on
-an x86_64 VPS. If you use another provider, adapt the boot, storage, and network
-settings to match your instance before deploying this configuration.
 
 ### 2. Prepare your configuration
 
@@ -267,98 +136,6 @@ git add secrets/vps.json
 Running bootstrap again edits the existing file without changing its encryption
 recipients. Keep this file as the server's secrets store and add credentials as
 you deploy services; see [Managing secrets](#managing-secrets).
-
-### 4. Deploy
-
-For the first deployment, use the provisioned root account:
-
-```sh
-just deploy root@x.x.x.x
-```
-
-If using a separate builder, pass its address as the third argument:
-
-```sh
-just deploy root@x.x.x.x vps zenbox
-```
-
-This builds the `vps` flake configuration, copies its runtime closure to the
-VPS, and activates it there. Local building is the default. Keep the builder
-argument on every deployment if you selected a separate machine. The flake
-configuration name stays `vps` even if you change `hostname` in `settings.nix`.
-
-The first deployment creates `admin` and disables new root SSH logins. Keep an
-existing root session open in another terminal and verify the new account:
-
-```sh
-ssh admin@x.x.x.x 'whoami; hostname'
-```
-
-Once admin access works, use it for subsequent deployments:
-
-```sh
-just deploy admin@x.x.x.x
-```
-
-Activation prompts for the admin sudo password. The transfer uses `ssh-ng` and
-cache substitution to reduce copying over SSH. The configuration trusts `admin`
-to import the selected builder's unsigned outputs; see [Trusted builds](#trusted-builds).
-Activation runs the VPS's own `nixos-rebuild` with `--no-reexec` and the already-built
-system path.
-
-After the first deployment, reboot the VPS to boot into the newly installed
-kernel. Deployment activates the configuration, but the running kernel does
-not change until a reboot. Once you have verified SSH access as `admin`, run:
-
-```sh
-ssh -t admin@x.x.x.x 'sudo reboot'
-```
-
-The SSH connection will close. Wait for the instance to restart, then reconnect:
-
-```sh
-ssh admin@x.x.x.x 'uname -r; systemctl --failed --no-pager'
-```
-
-Use the Tailscale address instead if public SSH access is disabled. Reboot
-after future kernel updates as well to start using the updated kernel.
-
-### Adding another server
-
-Create a separate settings file:
-
-```sh
-mkdir -p hosts
-cp settings.nix hosts/vps2.nix
-```
-
-Edit `hosts/vps2.nix` and set its hostname to `vps2`. Customize the SSH keys,
-password hash, and services for that server. Add this entry to
-`nixosConfigurations` in `flake.nix`:
-
-```nix
-vps2 = mkVps (import ./hosts/vps2.nix) [];
-```
-
-Bootstrap the new server's secrets, stage both new files, and deploy using its
-provisioned account:
-
-```sh
-just bootstrap vps2 root@NEW_VPS_IP
-git add hosts/vps2.nix secrets/vps2.json
-just deploy root@NEW_VPS_IP vps2
-```
-
-Replace `NEW_VPS_IP` with the new server's IP, and include your builder as the
-third deployment argument if needed. Verify admin access and reboot as in the
-first-server instructions. Subsequent deployments use:
-
-```sh
-just deploy admin@NEW_VPS_IP vps2
-```
-
-Stage any new Nix modules or encrypted secrets files before deploying. Builds
-include changes to tracked files even when they have not yet been committed.
 
 ## Deploying a service
 
@@ -453,19 +230,6 @@ handles users, directories, and service configuration for you. Those options
 can also live in an automatically discovered module under `services/`.
 
 ### Apply and inspect changes
-
-After editing the container definition or staging your new service module,
-deploy from your local machine:
-
-```sh
-just deploy admin@x.x.x.x
-```
-
-If you selected a separate builder during setup, use this instead:
-
-```sh
-just deploy admin@x.x.x.x vps zenbox
-```
 
 After deployment, test the server:
 
@@ -577,7 +341,6 @@ Stage the encrypted file and deploy to apply new declarations or changed values:
 
 ```sh
 git add secrets/vps.json
-just deploy admin@x.x.x.x
 ```
 
 ### Keep access to your secrets
@@ -625,7 +388,6 @@ Stage the encrypted file and deploy:
 
 ```sh
 git add secrets/vps.json
-just deploy admin@x.x.x.x
 ssh admin@x.x.x.x 'tailscale status; tailscale ip -4'
 ```
 
@@ -643,12 +405,6 @@ After this works, restrict access in `settings.nix`:
 
 ```nix
 access = "tailscale";
-```
-
-Deploy through the Tailscale IP:
-
-```sh
-just deploy admin@100.x.y.z
 ```
 
 Open a new SSH connection through Tailscale to verify access. Future deploy and
@@ -722,7 +478,6 @@ Stage the encrypted secrets and deploy using your current SSH address:
 
 ```sh
 git add secrets/vps.json
-just deploy admin@x.x.x.x
 ```
 
 Use the Tailscale address instead if you have restricted host access. Visit
@@ -791,12 +546,6 @@ nix build --impure --no-link --print-build-logs --expr '
 '
 ```
 
-The build log should print `x86_64`. Once that succeeds, use:
-
-```sh
-just deploy admin@x.x.x.x
-```
-
 Leave the builder argument as its default, `local`: your Mac's Nix daemon sends
 Linux derivations to the registered VM and receives the outputs into its local
 store. Deployment then transfers the completed system to the VPS and activates
@@ -819,20 +568,6 @@ on an x86_64 Linux machine and verify SSH access from your local machine:
 ssh zenbox 'uname -m; nix --version'
 ```
 
-Pass its SSH address as the third argument, after the deployment target and
-flake configuration name:
-
-```sh
-# Build on zenbox for the first deployment.
-just deploy root@x.x.x.x vps zenbox
-
-# Build on zenbox for later deployments.
-just deploy admin@x.x.x.x vps zenbox
-
-# Explicitly choose local building (the default).
-just deploy admin@x.x.x.x vps local
-```
-
 The builder can be `user@builder.example.com` or an `ssh-ng://` store URL.
 The builder account needs access to its Nix store and permission to accept the
 build inputs. Nix's remote-store permission errors must be resolved on that
@@ -843,17 +578,6 @@ With an explicit remote builder, intermediate outputs stay on that builder.
 Only the completed system's runtime closure is streamed through your local
 machine to the VPS. Cache substitution reduces the paths transferred, and no
 local Linux build is required.
-
-For recovery or a one-time trust bootstrap on an existing VPS, you can explicitly
-build on the deployment target:
-
-```sh
-just deploy admin@x.x.x.x vps target
-```
-
-This is an opt-in fallback; normal local and separate-builder deployments do not
-build on the VPS. Reboot and check SSH access after kernel changes as described
-in [Setup](#setup).
 
 ## Trusted builds
 
@@ -869,29 +593,3 @@ protects the transfer; it does not verify whether a build is safe to run.
 The copy command uses `--no-check-sigs` for that deployment only. Global
 signature checking remains enabled for normal Nix operations. This setting
 does not change SSH authentication or grant other users Nix trust.
-
-### Initial and existing VPS instances
-
-For the first deployment, use the provisioned `root` account, which Nix already
-trusts:
-
-```sh
-just deploy root@x.x.x.x
-# Or, from macOS or another machine without a configured Linux builder:
-just deploy root@x.x.x.x vps zenbox
-```
-
-That deployment creates `admin` and installs its Nix trust configuration.
-Subsequent local or separate-builder deployments can use `admin`.
-
-If an existing VPS predates this change and root SSH is already disabled, apply
-this configuration once with the explicit on-target fallback:
-
-```sh
-just deploy admin@x.x.x.x vps target
-```
-
-The system is built on the target, so no unsigned runtime outputs need to be
-imported before trust is installed. Afterward, return to your local machine or
-separate builder for builds. Signing keys can be added later if you need a
-workflow that keeps the deployment account outside `trusted-users`.
