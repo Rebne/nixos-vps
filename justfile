@@ -1,6 +1,11 @@
 default:
     @just --list
 
+# Destructive Hetzner installation; target required.
+[positional-arguments]
+install target:
+    bash scripts/install.sh "$1"
+
 # Create or edit secrets encrypted for your local age key and the VPS host key.
 [positional-arguments]
 bootstrap hostname="vps" target="" key_file="":
