@@ -17,5 +17,5 @@ bootstrap hostname="vps" target="" key_file="":
 
 # Build locally by default, or select a remote builder; activate on the VPS with sudo.
 [positional-arguments]
-deploy target="admin@vps" name="vps" builder="local":
+deploy target="admin@vps" name="hetzner" builder="local":
     bash scripts/deploy.sh "$1" "$2" "$3"

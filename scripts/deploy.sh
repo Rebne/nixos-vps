@@ -2,7 +2,7 @@
 set -euo pipefail
 
 target="${1:-admin@vps}"
-name="${2:-vps}"
+name="${2:-hetzner}"
 builder="${3:-local}"
 [[ "$name" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || { echo 'Invalid configuration name' >&2; exit 1; }
 ssh_options=()
