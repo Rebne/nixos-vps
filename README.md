@@ -64,18 +64,19 @@ On your local machine, you need:
 - **just**, to run the bootstrap and deployment recipes. With Nix installed,
   start a shell containing it:
 
-  ```sh
-  nix shell nixpkgs#just
-  ```
+    ```sh
+    nix shell nixpkgs#just
+    ```
 
-  Run the guide's commands from that shell.
+    Run the guide's commands from that shell.
+
 - **Git**, **Bash**, and an **SSH client**, plus SSH access to your VPS.
 - A terminal editor available through `EDITOR` or `SOPS_EDITOR` for managing
   secrets. For example:
 
-  ```sh
-  export EDITOR=nano
-  ```
+    ```sh
+    export EDITOR=nano
+    ```
 
 Check that Nix and just are available:
 
@@ -105,19 +106,20 @@ Edit `settings.nix` before deploying. This is the main place to configure your s
   before deploying so you can log in as `admin`.
 - Generate an admin password hash:
 
-  ```sh
-  nix run nixpkgs#mkpasswd -- --method=yescrypt
-  ```
+    ```sh
+    nix run nixpkgs#mkpasswd -- --method=yescrypt
+    ```
 
-  Put the result in `hashedPassword`. Do not leave it empty. You will use this
-  password for sudo; SSH login uses your key.
+    Put the result in `hashedPassword`. Do not leave it empty. You will use this
+    password for sudo; SSH login uses your key.
+
 - Set `hostname`. The examples below use `"vps"`.
 - Keep public access until you have confirmed that Tailscale is connected and
   you can SSH through it:
 
-  ```nix
-  access = "public";
-  ```
+    ```nix
+    access = "public";
+    ```
 
 The build fails unless the admin account has both a non-empty password hash and
 at least one non-empty SSH public key. Whitespace-only values and the locked
@@ -179,14 +181,14 @@ you deploy services; see [Managing secrets](#managing-secrets).
 After setup, define services in Nix and use the deployment recipe to apply changes.
 Here is where each part belongs:
 
-| Path | Purpose |
-| --- | --- |
-| `settings.nix` | Hostname, admin access, and optional-service switches |
-| `configuration.nix` | Imports modules and configures the base system |
-| `modules/containers.nix` | Docker or Podman container definitions; already imported |
-| `services/` | Automatically imported application and optional-service modules |
-| `modules/` | Automatically imported base-system modules |
-| `secrets/<hostname>.json` | Encrypted application and service credentials |
+| Path                      | Purpose                                                         |
+| ------------------------- | --------------------------------------------------------------- |
+| `settings.nix`            | Hostname, admin access, and optional-service switches           |
+| `configuration.nix`       | Imports modules and configures the base system                  |
+| `modules/containers.nix`  | Docker or Podman container definitions; already imported        |
+| `services/`               | Automatically imported application and optional-service modules |
+| `modules/`                | Automatically imported base-system modules                      |
+| `secrets/<hostname>.json` | Encrypted application and service credentials                   |
 
 `configuration.nix` imports `services/` and `modules/` through their
 `default.nix` files. They automatically discover sibling `.nix` files and
@@ -316,9 +318,9 @@ stay in SOPS until they are decrypted on the VPS.
 
 ### Required secrets
 
-| Key | Value | Required when |
-| --- | --- | --- |
-| `TAILSCALE_AUTH_KEY` | Tailscale auth key | Tailscale is enabled |
+| Key                       | Value                                      | Required when                |
+| ------------------------- | ------------------------------------------ | ---------------------------- |
+| `TAILSCALE_AUTH_KEY`      | Tailscale auth key                         | Tailscale is enabled         |
 | `CLOUDFLARED_CREDENTIALS` | Tunnel credentials JSON stored as a string | Cloudflare Tunnel is enabled |
 
 ### Sync from Doppler on your workstation
@@ -351,8 +353,8 @@ ones. For example:
 
 ```json
 {
-  "API_KEY": "YOUR_APPLICATION_API_KEY",
-  "APP_ENV": "API_KEY=YOUR_APPLICATION_API_KEY\n"
+    "API_KEY": "YOUR_APPLICATION_API_KEY",
+    "APP_ENV": "API_KEY=YOUR_APPLICATION_API_KEY\n"
 }
 ```
 
@@ -435,7 +437,7 @@ Add the auth key as a top-level JSON entry, preserving any existing secrets:
 
 ```json
 {
-  "TAILSCALE_AUTH_KEY": "YOUR_TAILSCALE_AUTH_KEY"
+    "TAILSCALE_AUTH_KEY": "YOUR_TAILSCALE_AUTH_KEY"
 }
 ```
 
