@@ -15,6 +15,15 @@ bootstrap hostname="vps" target="" key_file="":
         nixpkgs#age nixpkgs#ssh-to-age nixpkgs#sops \
         --command bash scripts/bootstrap-secrets.sh "$1" "$2" "$3"
 
+# Replace the encrypted snapshot with all secrets from the selected Doppler config.
+[positional-arguments]
+sync-secrets hostname="vps":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    exec nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . \
+        nixpkgs#doppler nixpkgs#jq nixpkgs#sops \
+        --command bash scripts/sync-secrets.sh "$1"
+
 # Build locally by default, or select a remote builder; activate on the VPS with sudo.
 [positional-arguments]
 deploy target="admin@vps" name="hetzner" builder="local":
