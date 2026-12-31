@@ -321,7 +321,23 @@ stay in SOPS until they are decrypted on the VPS.
 | `tailscale-auth-key` | Tailscale auth key | Tailscale is enabled |
 | `cloudflared-<tunnelId>.json` | Tunnel credentials JSON stored as a string; use the configured tunnel UUID | Cloudflare Tunnel is enabled |
 
-### Add or edit secrets
+### Sync from Doppler on your workstation
+
+First run [bootstrap](#3-bootstrap-secrets) for this hostname. Sync requires the
+existing encrypted snapshot and preserves its age recipients. From this
+repository, obtain the Doppler CLI using the same Nix shell workflow as the
+other tools, then authenticate and select your project and config:
+
+```sh
+nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#doppler
+doppler login
+doppler setup
+just sync-secrets
+```
+
+The hostname defaults to `vps`; use `just sync-secrets HOSTNAME` for another host.
+
+### Add or edit secrets directly with SOPS
 
 Reopen the server's secrets file using the same bootstrap command:
 
