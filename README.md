@@ -160,8 +160,7 @@ your applications. Close the editor to finish; making no changes is valid.
 If you are enabling an optional service now, add its credentials too:
 
 - `TAILSCALE_AUTH_KEY`: your Tailscale auth key as a JSON string.
-- `CLOUDFLARED_CREDENTIALS`: the tunnel credentials JSON encoded as a JSON
-  string, for the tunnel configured by `cloudflared.tunnelId` in `settings.nix`.
+- `CLOUDFLARED_TOKEN`: the dashboard-managed tunnel token as a JSON string.
 
 Save and close the editor. Enable optional services using the
 [Tailscale](#enabling-tailscale) or [Cloudflare Tunnel](#cloudflare-tunnel)
@@ -318,20 +317,10 @@ stay in SOPS until they are decrypted on the VPS.
 
 ### Required secrets
 
-| Key                       | Value                                      | Required when                |
-| ------------------------- | ------------------------------------------ | ---------------------------- |
-| `TAILSCALE_AUTH_KEY`      | Tailscale auth key                         | Tailscale is enabled         |
-| `CLOUDFLARED_CREDENTIALS` | Tunnel credentials JSON stored as a string | Cloudflare Tunnel is enabled |
-
-#### CLOUDFLARED_CREDENTIALS format
-
-```json
-{
-    "AccountTag": "<cloudflare-account-id>",
-    "TunnelSecret": "<base64-encoded-tunnel-secret>",
-    "TunnelID": "<tunnel-uuid>"
-}
-```
+| Key                       | Value                                                               | Required when                |
+| ------------------------- | ------------------------------------------------------------------- | ---------------------------- |
+| `TAILSCALE_AUTH_KEY`      | Tailscale auth key                                                  | Tailscale is enabled         |
+| `CLOUDFLARED_TOKEN`       | Plain Cloudflare Tunnel token stored as a JSON string               | Cloudflare Tunnel is enabled |
 
 ### Sync from Doppler on your workstation
 
@@ -491,23 +480,10 @@ prevent Cloudflare Tunnel from publishing an application.
 
 Cloudflare Tunnel is optional and can be enabled after setup.
 
-This module uses a **locally managed tunnel** with a credentials JSON file,
-not a dashboard-managed tunnel token. You need a domain on Cloudflare. Follow
-[Cloudflare's locally managed tunnel guide](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/)
-to authorize your account and create a tunnel. On your local machine:
-
-```sh
-nix shell nixpkgs#cloudflared nixpkgs#jq
-cloudflared tunnel login
-cloudflared tunnel create vps
-```
-
-Record the tunnel UUID and credentials file path printed by the command.
-Encode that file as a JSON string for SOPS (replace the example path):
-
-```sh
-jq -Rs . "$HOME/.cloudflared/TUNNEL_UUID.json"
-```
+This module uses a **remotely managed tunnel**. Create a Cloudflared tunnel in
+the Cloudflare dashboard and copy its connector token from the installation
+instructions. Do not run the installation command: NixOS manages the service.
+You need a domain on Cloudflare to publish the application hostname below.
 
 Open your encrypted secrets file:
 
@@ -515,37 +491,28 @@ Open your encrypted secrets file:
 just bootstrap vps admin@x.x.x.x
 ```
 
-Add a top-level entry named `CLOUDFLARED_CREDENTIALS`.
-Paste the entire quoted output from `jq` as its value. Preserve existing
-entries. Only the SOPS-encrypted file belongs in Git; keep the original tunnel
-credentials and account certificate outside the repository.
+Add the plain token as a top-level JSON string, preserving existing entries:
+
+```json
+{
+    "CLOUDFLARED_TOKEN": "YOUR_TUNNEL_TOKEN"
+}
+```
+
+Only the SOPS-encrypted file belongs in Git.
 
 Update the existing block in `settings.nix`:
 
 ```nix
 cloudflared = {
   enable = true;
-  tunnelId = "TUNNEL_UUID";
 };
 ```
 
-Add a route inside the module body in `configuration.nix`, using the same UUID:
-
-```nix
-services.cloudflared.tunnels."TUNNEL_UUID".ingress = {
-  "app.example.com" = "http://127.0.0.1:8080";
-};
-```
-
+In the tunnel's dashboard settings, add a published application route for
+`app.example.com` pointing to `http://127.0.0.1:8080` and configure its DNS record.
 Replace the hostname and upstream address with your application. It must
-already be running on the VPS at that address. Without ingress routes, the
-tunnel's default response is HTTP 404.
-
-Create the DNS route from your local machine:
-
-```sh
-cloudflared tunnel route dns TUNNEL_UUID app.example.com
-```
+already be running on the VPS at that address.
 
 Stage the encrypted secrets and deploy using your current SSH address:
 
@@ -556,10 +523,10 @@ git add secrets/vps.json
 Use the Tailscale address instead if you have restricted host access. Visit
 `https://app.example.com` to check the application. This publishes the app;
 configure application authentication or Cloudflare Access if it should be private.
-To inspect tunnel logs, run this on the VPS with your real UUID:
+To inspect tunnel logs, run this on the VPS:
 
 ```sh
-sudo journalctl -u cloudflared-tunnel-TUNNEL_UUID.service -n 50 --no-pager
+sudo journalctl -u cloudflared.service -n 50 --no-pager
 ```
 
 ## Local building on macOS
