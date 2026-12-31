@@ -9,6 +9,7 @@ sync_tmp=$(mktemp "secrets/.sync.XXXXXX")
 trap 'rm -f -- "$sync_tmp"' EXIT
 
 doppler secrets download --no-file --format json --no-fallback |
+    jq 'del(.DOPPLER_PROJECT, .DOPPLER_ENVIRONMENT, .DOPPLER_CONFIG)' |
     sops --encrypt --input-type json --output-type json \
         --age "$recipients" /dev/stdin > "$sync_tmp"
 
