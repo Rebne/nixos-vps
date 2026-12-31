@@ -157,9 +157,9 @@ your applications. Close the editor to finish; making no changes is valid.
 
 If you are enabling an optional service now, add its credentials too:
 
-- `tailscale-auth-key`: your Tailscale auth key as a JSON string.
-- `cloudflared-<tunnel-uuid>.json`: the tunnel credentials JSON encoded as a
-  JSON string, with `<tunnel-uuid>` matching `cloudflared.tunnelId` in `settings.nix`.
+- `TAILSCALE_AUTH_KEY`: your Tailscale auth key as a JSON string.
+- `CLOUDFLARED_CREDENTIALS`: the tunnel credentials JSON encoded as a JSON
+  string, for the tunnel configured by `cloudflared.tunnelId` in `settings.nix`.
 
 Save and close the editor. Enable optional services using the
 [Tailscale](#enabling-tailscale) or [Cloudflare Tunnel](#cloudflare-tunnel)
@@ -318,8 +318,8 @@ stay in SOPS until they are decrypted on the VPS.
 
 | Key | Value | Required when |
 | --- | --- | --- |
-| `tailscale-auth-key` | Tailscale auth key | Tailscale is enabled |
-| `cloudflared-<tunnelId>.json` | Tunnel credentials JSON stored as a string; use the configured tunnel UUID | Cloudflare Tunnel is enabled |
+| `TAILSCALE_AUTH_KEY` | Tailscale auth key | Tailscale is enabled |
+| `CLOUDFLARED_CREDENTIALS` | Tunnel credentials JSON stored as a string | Cloudflare Tunnel is enabled |
 
 ### Sync from Doppler on your workstation
 
@@ -351,8 +351,8 @@ ones. For example:
 
 ```json
 {
-  "api-key": "YOUR_APPLICATION_API_KEY",
-  "app-env": "API_KEY=YOUR_APPLICATION_API_KEY\n"
+  "API_KEY": "YOUR_APPLICATION_API_KEY",
+  "APP_ENV": "API_KEY=YOUR_APPLICATION_API_KEY\n"
 }
 ```
 
@@ -367,6 +367,7 @@ in `configuration.nix` (which already accepts `config`):
 
 ```nix
 sops.secrets.api-key = {
+  key = "API_KEY";
   restartUnits = ["my-app.service"];
 };
 
@@ -380,11 +381,12 @@ default. systemd gives the service its own credential file at
 `LoadCredential` does not create an environment variable containing the value.
 The service restarts when the secret changes.
 
-For an existing Docker container called `my-app`, use the `app-env` entry as an
+For an existing Docker container called `my-app`, use the `APP_ENV` entry as an
 environment file. Declare it in `configuration.nix`:
 
 ```nix
 sops.secrets.app-env = {
+  key = "APP_ENV";
   restartUnits = ["docker-my-app.service"];
 };
 
@@ -433,7 +435,7 @@ Add the auth key as a top-level JSON entry, preserving any existing secrets:
 
 ```json
 {
-  "tailscale-auth-key": "YOUR_TAILSCALE_AUTH_KEY"
+  "TAILSCALE_AUTH_KEY": "YOUR_TAILSCALE_AUTH_KEY"
 }
 ```
 
@@ -501,8 +503,7 @@ Open your encrypted secrets file:
 just bootstrap vps admin@x.x.x.x
 ```
 
-Add a top-level entry named `cloudflared-TUNNEL_UUID.json`, replacing
-`TUNNEL_UUID` with the real UUID.
+Add a top-level entry named `CLOUDFLARED_CREDENTIALS`.
 Paste the entire quoted output from `jq` as its value. Preserve existing
 entries. Only the SOPS-encrypted file belongs in Git; keep the original tunnel
 credentials and account certificate outside the repository.

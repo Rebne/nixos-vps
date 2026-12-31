@@ -1,8 +1,9 @@
 { config, lib, ... }:
 {
   config = lib.mkIf config.services.tailscale.enable {
-    # Requires an encrypted tailscale-auth-key entry in sops.defaultSopsFile.
+    # Requires an encrypted TAILSCALE_AUTH_KEY entry in sops.defaultSopsFile.
     sops.secrets.tailscale-auth-key = {
+      key = "TAILSCALE_AUTH_KEY";
       restartUnits = ["tailscaled-autoconnect.service"];
     };
 

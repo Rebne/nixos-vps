@@ -17,8 +17,9 @@ in {
       }
     ];
 
-    # Store the tunnel credentials JSON as a string under this SOPS secret name.
+    # Store the tunnel credentials JSON as a string under CLOUDFLARED_CREDENTIALS.
     sops.secrets.${secretName} = {
+      key = "CLOUDFLARED_CREDENTIALS";
       restartUnits = ["cloudflared-tunnel-${cfg.tunnelId}.service"];
     };
 
