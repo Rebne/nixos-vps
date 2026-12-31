@@ -323,6 +323,16 @@ stay in SOPS until they are decrypted on the VPS.
 | `TAILSCALE_AUTH_KEY`      | Tailscale auth key                         | Tailscale is enabled         |
 | `CLOUDFLARED_CREDENTIALS` | Tunnel credentials JSON stored as a string | Cloudflare Tunnel is enabled |
 
+#### CLOUDFLARED_CREDENTIALS format
+
+```json
+{
+    "AccountTag": "<cloudflare-account-id>",
+    "TunnelSecret": "<base64-encoded-tunnel-secret>",
+    "TunnelID": "<tunnel-uuid>"
+}
+```
+
 ### Sync from Doppler on your workstation
 
 First run [bootstrap](#3-bootstrap-secrets) for this hostname. Sync requires the
