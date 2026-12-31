@@ -314,6 +314,13 @@ VPS's SSH host key. Keep application passwords, API tokens, and service
 credentials here. Nix contains secret names and runtime paths; secret values
 stay in SOPS until they are decrypted on the VPS.
 
+### Required secrets
+
+| Key | Value | Required when |
+| --- | --- | --- |
+| `tailscale-auth-key` | Tailscale auth key | Tailscale is enabled |
+| `cloudflared-<tunnelId>.json` | Tunnel credentials JSON stored as a string; use the configured tunnel UUID | Cloudflare Tunnel is enabled |
+
 ### Add or edit secrets
 
 Reopen the server's secrets file using the same bootstrap command:
