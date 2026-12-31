@@ -16,9 +16,8 @@
   # Requires a tailscale-auth-key entry in the encrypted secrets file.
   tailscale.enable = false;
 
-  # Requires a cloudflared-<tunnelId>.json entry in the encrypted secrets file.
+  # Requires CLOUDFLARED_TOKEN in the encrypted secrets file; routes live in Cloudflare.
   cloudflared = {
     enable = false;
-    tunnelId = "";
   };
 }

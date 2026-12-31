@@ -1,32 +1,22 @@
-{ config, lib, ... }:
-let
-  cfg = config.services.cloudflared;
-  secretName = "cloudflared-${cfg.tunnelId}.json";
-in {
-  options.services.cloudflared.tunnelId = lib.mkOption {
-    type = lib.types.str;
-    default = "";
-    description = "UUID of the Cloudflare Tunnel to run on this VPS.";
-  };
+{ config, lib, ... }: {
+  config = lib.mkIf config.services.cloudflared.enable {
 
-  config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = cfg.tunnelId != "";
-        message = "Set services.cloudflared.tunnelId before enabling Cloudflare Tunnel.";
-      }
-    ];
-
-    # Store the tunnel credentials JSON as a string under CLOUDFLARED_CREDENTIALS.
-    sops.secrets.${secretName} = {
-      key = "CLOUDFLARED_CREDENTIALS";
-      restartUnits = ["cloudflared-tunnel-${cfg.tunnelId}.service"];
+    sops.secrets.cloudflared-token = {
+      key = "CLOUDFLARED_TOKEN";
+      restartUnits = ["cloudflared.service"];
     };
 
-    services.cloudflared.tunnels.${cfg.tunnelId} = {
-      credentialsFile = config.sops.secrets.${secretName}.path;
-      default = lib.mkDefault "http_status:404";
-      # Add routes with services.cloudflared.tunnels.<tunnelId>.ingress.
+    systemd.services.cloudflared = {
+      description = "Dashboard-managed Cloudflare Tunnel";
+      wants = ["network-online.target"];
+      after = ["network-online.target"];
+      wantedBy = ["multi-user.target"];
+      serviceConfig = {
+        LoadCredential = "token:${config.sops.secrets.cloudflared-token.path}";
+        ExecStart = "${config.services.cloudflared.package}/bin/cloudflared tunnel --no-autoupdate --edge-ip-version 4 run --token-file %d/token";
+        DynamicUser = true;
+        Restart = "on-failure";
+      };
     };
   };
 }

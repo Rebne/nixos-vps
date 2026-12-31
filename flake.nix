@@ -34,7 +34,6 @@
           services.tailscale.enable = lib.mkDefault settings.tailscale.enable;
           services.cloudflared = {
             enable = lib.mkDefault settings.cloudflared.enable;
-            tunnelId = lib.mkDefault settings.cloudflared.tunnelId;
           };
         })
         ./configuration.nix
