@@ -16,6 +16,10 @@
   # Requires a tailscale-auth-key entry in the encrypted secrets file.
   tailscale.enable = false;
 
+  # Backup placeholders only; enabling is reserved and creates no jobs yet.
+  backups.r2.enable = false;
+  r2.repository = "";
+
   # Requires CLOUDFLARED_TOKEN in the encrypted secrets file; routes live in Cloudflare.
   cloudflared = {
     enable = false;

@@ -31,6 +31,8 @@
             hashedPassword = lib.mkDefault settings.hashedPassword;
           };
           custom.networking.access = lib.mkDefault settings.access;
+          custom.backups.r2.enable = lib.mkDefault settings.backups.r2.enable;
+          custom.r2.repository = lib.mkDefault settings.r2.repository;
           services.tailscale.enable = lib.mkDefault settings.tailscale.enable;
           services.cloudflared = {
             enable = lib.mkDefault settings.cloudflared.enable;
